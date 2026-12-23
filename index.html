@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سباق الحيوانات</title>
+<meta name="claude:search" content="لعبة سباق بسيطة للأطفال: يضغط اللاعب على النجمة ليركض حيوانه نحو خط النهاية ويتجنب الصخرة. تُلعب ضد الكمبيوتر أو بين لاعبين على هاتف واحد، وتدعم البلوتوث داخل تطبيق أندرويد. Kids animal tap race, party game in Arabic.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+:root{color-scheme:light;--ink:#23303a;--sky:#4cb8f0;--sun:#ffcf33}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font:700 18px/1.5 "Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+h1{font-size:40px;line-height:1.2;margin:0;font-weight:800}
+p{margin:0}[hidden]{display:none!important}
+section{position:fixed;inset:0;width:100%;max-width:560px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bg{position:fixed;inset:0;width:100%;height:100%}
+.menu{justify-content:flex-end;text-align:center;overflow-y:auto}
+.menu .top{margin:auto 0;display:grid;justify-items:center;gap:8px}
+.zoo{display:flex;justify-content:center;gap:4px}.zoo svg{width:22%;max-width:110px}
+.big{min-height:64px;border-radius:20px;font-size:22px;background:#fff;box-shadow:0 5px 0 #0003;padding:8px 14px;width:100%}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #0003}
+.main{background:var(--sun)}.back{background:#ffffffb3;box-shadow:none;min-height:50px;font-size:18px}
+.panel{background:#fff;border-radius:20px;padding:14px}
+#rooms{display:grid;gap:8px;max-height:40vh;overflow:auto}
+#rooms button{min-height:56px;border-radius:14px;background:#e3f4fd;font-size:19px;overflow-wrap:anywhere}
+#toast{position:fixed;top:14px;left:16px;right:16px;max-width:520px;margin:auto;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;text-align:center;font-size:17px;z-index:9}
+</style>
+<svg id="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <circle cx="325" cy="120" r="46" fill="#ffe27a"/>
+  <g fill="#fff"><path d="M40 150a26 26 0 0 1 48-14a22 22 0 0 1 38 14z"/><path d="M190 245a20 20 0 0 1 38-10a17 17 0 0 1 30 10z"/></g>
+  <path d="M-200 470Q-40 360 120 450T420 420T700 470V800H-200z" fill="#8fd66b"/>
+  <path d="M-200 560Q0 470 200 550T640 530V800H-200z" fill="#5dbb4a"/>
+</svg>
+
+<section id="home" class="menu">
+  <div class="top"><h1>سباق الحيوانات</h1><div class="zoo" id="zoo"></div><p>اضغط على النجمة ليركض حيوانك!</p></div>
+  <button class="big main" id="bHost">غرفة جديدة بالبلوتوث</button>
+  <button class="big" id="bJoin">انضم إلى غرفة</button>
+  <button class="big" id="bDuo">لاعبان على هاتف واحد</button>
+  <button class="big" id="bSolo">ألعب وحدي</button>
+</section>
+
+<section id="join" class="menu" hidden>
+  <div class="top"><h1>اختر هاتف صديقك</h1><p id="jst"></p></div>
+  <div class="panel"><div id="rooms"></div><p id="none">ستظهر الهواتف القريبة هنا</p></div>
+  <button class="big main" id="bScan">ابحث من جديد</button>
+  <button class="big back" data-home>رجوع</button>
+</section>
+
+<section id="lobby" class="menu" hidden>
+  <div class="top"><h1 id="lti">الغرفة</h1><div class="zoo" id="who"></div><p id="lst"></p></div>
+  <button class="big main" id="bStart">ابدأ السباق</button>
+  <button class="big back" data-home>خروج</button>
+</section>
+
+<style>
+#track{flex:1.1;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:5px solid #fff;background:#e9a75c;position:relative}
+.lane{flex:1;position:relative;border-bottom:3px dashed #fff9}.lane:last-of-type{border:0}
+.lane.me{background:#ffcf3399}
+.run{position:absolute;top:50%;width:62px;margin-top:-34px;transition:inset-inline-start .18s}
+.run svg{display:block}
+#flag{position:absolute;inset-block:0;inset-inline-end:0;width:24px;background:conic-gradient(#23303a 25%,#fff 0 50%,#23303a 0 75%,#fff 0) 0 0/24px 24px}
+#pads{flex:1;display:flex;gap:12px}
+.pad{flex:1;border-radius:26px;background:#fff;box-shadow:0 6px 0 #0003;display:grid;place-items:center;align-content:center;touch-action:none;padding:8px;gap:4px;font-size:20px}
+.pad .it{width:min(150px,80%);height:min(150px,22vh)}.pad .it svg{width:100%;height:100%}
+.pad .av{display:flex;align-items:center;gap:6px}.pad .av svg{width:44px}
+.pad.bad{background:#dfe5ea}.pad.pop .it{animation:pop .16s}
+@keyframes pop{from{transform:scale(.4)}}
+#cnt{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;color:#fff;background:#23303a80;z-index:3;line-height:1}
+#end{position:fixed;inset:0;background:#23303ab3;display:grid;place-items:center;padding:16px;z-index:5}
+#end>div{background:#fff;border-radius:26px;padding:22px;width:min(100%,380px);text-align:center;display:grid;gap:12px;justify-items:center}
+#wa svg{width:150px}
+</style>
+<section id="race" hidden>
+  <div id="track"></div>
+  <div id="pads"></div>
+  <div id="end" hidden><div><div id="wa"></div><h1 id="wt"></h1><p id="ws"></p>
+    <button class="big main" id="bAgain">سباق جديد</button><button class="big back" data-home>خروج</button></div></div>
+</section>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),N=25;
+const NAMES=['القط','الأرنب','الدب','الضفدع'];
+const face=(col,ears,extra='')=>`<svg viewBox="0 0 100 100" aria-hidden="true">${ears}<ellipse cx="50" cy="58" rx="34" ry="31" fill="${col}"/>${extra}<ellipse cx="38" cy="53" rx="5" ry="6.5" fill="#23303a"/><ellipse cx="62" cy="53" rx="5" ry="6.5" fill="#23303a"/><circle cx="40" cy="51" r="1.8" fill="#fff"/><circle cx="64" cy="51" r="1.8" fill="#fff"/><path d="M42 71q8 8 16 0" fill="none" stroke="#23303a" stroke-width="3" stroke-linecap="round"/></svg>`;
+const nose='<ellipse cx="50" cy="69" rx="15" ry="11" fill="#fff"/><path d="M45 62h10l-5 6z" fill="#23303a"/>';
+const FACE=[
+ face('#f58a2c','<path d="M20 14L47 34 21 55zM80 14L53 34 79 55z" fill="#f58a2c"/><path d="M26 25L39 35 26 45zM74 25L61 35 74 45z" fill="#ffd0c2"/>',nose),
+ face('#f7c6d6','<ellipse cx="36" cy="22" rx="9" ry="22" fill="#f7c6d6"/><ellipse cx="64" cy="22" rx="9" ry="22" fill="#f7c6d6"/><ellipse cx="36" cy="22" rx="4" ry="15" fill="#e98aa8"/><ellipse cx="64" cy="22" rx="4" ry="15" fill="#e98aa8"/>',nose),
+ face('#8a5a35','<circle cx="24" cy="32" r="13" fill="#8a5a35"/><circle cx="76" cy="32" r="13" fill="#8a5a35"/><circle cx="24" cy="32" r="6" fill="#d9a87c"/><circle cx="76" cy="32" r="6" fill="#d9a87c"/>',nose),
+ face('#2fa35a','<circle cx="33" cy="33" r="14" fill="#2fa35a"/><circle cx="67" cy="33" r="14" fill="#2fa35a"/>','<circle cx="27" cy="66" r="5" fill="#8be0a4"/><circle cx="73" cy="66" r="5" fill="#8be0a4"/>')];
+const STAR='<svg viewBox="0 0 100 100" aria-label="نجمة"><path d="M50 6l13 28 31 4-23 21 6 31-27-15-27 15 6-31L6 38l31-4z" fill="#ffcf33" stroke="#e59a00" stroke-width="5" stroke-linejoin="round"/></svg>';
+const ROCK='<svg viewBox="0 0 100 100" aria-label="صخرة"><path d="M8 82L18 42 42 18 74 26 93 60 88 82z" fill="#7d8b96"/><path d="M18 42L42 18 74 26 52 44z" fill="#a9b5bd"/><path d="M36 56l10 5M66 56l-10 5M42 74q8-7 17 0" stroke="#23303a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+
+let role='',me=0,players=[],pos=[],state='home',pads=[],timers=[],slots={},joined=false;
+const later=(f,t)=>timers.push(setTimeout(f,t)),clearT=()=>{timers.forEach(clearTimeout);timers=[];pads.forEach(p=>clearTimeout(p.t))};
+const show=id=>{for(const s of['home','join','lobby','race'])$(s).hidden=s!==id};
+let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4500)};
+let ac;const tone=(f,d=.1,to=f)=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}catch{}};
+
+/* البلوتوث */
+const link=window.BT,send=(id,o)=>link.send(id,JSON.stringify(o));
+const ERR={none:'هذا الهاتف لا يدعم البلوتوث',perm:'اسمح للتطبيق باستخدام الأذونات حتى نجد أصدقاءك',off:'شغّل البلوتوث أولًا',hidden:'اسمح بظهور الهاتف حتى يجده أصدقاؤك',room:'لم تُفتح الغرفة. حاول من جديد',loc:'شغّل الموقع في إعدادات الهاتف ليظهر أصدقاؤك',connect:'لم ننجح في الاتصال. تأكد أن صديقك فتح الغرفة'};
+window.bt=(type,id,text)=>{
+  if(type==='err'){toast(ERR[text]||'حدث خطأ');
+    if(role==='host'&&text!=='hidden')home();
+    else if(role==='client'&&text!=='loc'){$('jst').textContent='';$('bScan').disabled=false}return}
+  if(role==='host'){
+    if(type==='room'){$('lti').textContent='غرفتك جاهزة';$('lst').dataset.n=text;lobby()}
+    if(type==='open'){const s=[1,2,3].find(n=>!players.includes(n));slots[id]=s;players.push(s);players.sort();tone(600,.2,900);tell()}
+    if(type==='close'&&id in slots){const s=slots[id];delete slots[id];players=players.filter(p=>p!==s);toast('خرج '+NAMES[s]+' من الغرفة');tell()}
+    if(type==='msg'&&state==='run'){let m;try{m=JSON.parse(text)}catch{return}if(m.t==='tap'&&id in slots)hit(slots[id],!!m.g)}
+  }
+  if(role==='client'){
+    if(type==='found'){const k=text.indexOf('|'),a=text.slice(0,k);if([...$('rooms').children].some(b=>b.dataset.a===a))return;
+      const b=document.createElement('button');b.dataset.a=a;b.textContent=text.slice(k+1);b.onclick=()=>{$('jst').textContent='نتصل الآن...';link.connect(a)};$('rooms').append(b);$('none').hidden=true}
+    if(type==='scanend'&&!joined&&$('jst').textContent==='نبحث...')$('jst').textContent='انتهى البحث';
+    if(type==='open')joined=true;
+    if(type==='close'){home();toast('انقطع الاتصال بالغرفة')}
+    if(type==='msg'){let m;try{m=JSON.parse(text)}catch{return}
+      if(m.t==='lobby'){players=m.p;me=m.me;if(state!=='run'&&state!=='count'&&state!=='end')lobby()}
+      if(m.t==='go'){players=m.p;begin()}
+      if(m.t==='pos'&&(state==='run'||state==='count')){pos=m.p;place()}
+      if(m.t==='win'&&(state==='run'||state==='count'))finish(m.w)}
+  }
+};
+function tell(){for(const id in slots)send(+id,{t:'lobby',p:players,me:slots[id]});if(state==='lobby')lobby()}
+function lobby(){
+  state='lobby';clearT();show('lobby');
+  $('who').innerHTML=players.map(p=>FACE[p]).join('');
+  const h=role==='host';$('bStart').hidden=!h;$('bStart').disabled=players.length<2;$('bStart').style.opacity=players.length<2?.5:1;
+  if(!h)$('lti').textContent='أنت '+NAMES[me];
+  $('lst').textContent=!h?'انتظر حتى يبدأ السباق':players.length<2?'اطلب من أصدقائك أن يختاروا: '+($('lst').dataset.n||'هاتفك'):'عدد اللاعبين: '+players.length;
+}
+function home(){clearT();if(link&&(role==='host'||role==='client'))link.stop();role='';state='home';players=[];slots={};joined=false;$('end').hidden=true;show('home')}
+const noBt=()=>toast('البلوتوث يعمل داخل تطبيق أندرويد. جرّب هنا اللعب على هاتف واحد');
+$('bHost').onclick=()=>{if(!link)return noBt();role='host';me=0;players=[0];slots={};$('lti').textContent='نفتح الغرفة...';lobby();link.host()};
+const scan=()=>{role='client';joined=false;state='join';$('rooms').innerHTML='';$('none').hidden=false;$('jst').textContent='نبحث...';show('join');link.scan()};
+$('bJoin').onclick=()=>link?scan():noBt();$('bScan').onclick=scan;
+$('bSolo').onclick=()=>{role='solo';me=0;players=[0,1,2,3];begin()};
+$('bDuo').onclick=()=>{role='duo';me=0;players=[0,1];begin()};
+const go=()=>{if(role==='host'){if(players.length<2)return lobby();send(-1,{t:'go',p:players})}begin()};
+$('bStart').onclick=go;$('bAgain').onclick=go;
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home);
+
+/* السباق */
+function begin(){
+  clearT();state='count';pos=[0,0,0,0];$('end').hidden=true;show('race');
+  const mine=role==='duo'?players:[me];
+  $('track').innerHTML=players.map(p=>`<div class="lane${mine.includes(p)&&role!=='duo'?' me':''}"><div class="run" id="r${p}">${FACE[p]}</div></div>`).join('')+'<div id="flag"></div><div id="cnt"></div>';
+  $('pads').innerHTML=mine.map(p=>`<button class="pad" data-p="${p}"><span class="it"></span><span class="av">${FACE[p]}${NAMES[p]}</span></button>`).join('');
+  pads=[...$('pads').children].map(el=>({el,slot:+el.dataset.p,item:'',t:0}));
+  pads.forEach(p=>{p.el.onpointerdown=e=>{e.preventDefault();tap(p)};p.el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();tap(p)}}});
+  place();
+  [3,2,1].forEach((n,i)=>later(()=>{$('cnt').textContent=n;tone(400,.15)},i*800));
+  later(()=>{$('cnt').hidden=true;state='run';tone(800,.3);pads.forEach(next);if(role==='solo')[1,2,3].forEach(robot)},2400);
+}
+function next(p){
+  p.item=p.item!=='rock'&&Math.random()<.25?'rock':'star';
+  p.el.querySelector('.it').innerHTML=p.item==='rock'?ROCK:STAR;
+  p.el.classList.toggle('bad',p.item==='rock');p.el.classList.remove('pop');void p.el.offsetWidth;p.el.classList.add('pop');
+  if(p.item==='rock')p.t=setTimeout(()=>next(p),1200);
+}
+function tap(p){
+  if(state!=='run'||!p.item||p.wait)return;
+  const good=p.item==='star';clearTimeout(p.t);tone(good?660:180,.12,good?990:90);
+  if(role==='client')send(0,{t:'tap',g:good?1:0});else hit(p.slot,good);
+  if(state!=='run')return;
+  p.wait=true;p.el.querySelector('.it').innerHTML='';p.t=setTimeout(()=>{p.wait=false;next(p)},good?130:500);
+}
+const robot=s=>later(()=>{if(state==='run'){hit(s,true);robot(s)}},650+Math.random()*400);
+function hit(s,good){
+  if(state!=='run')return;
+  pos[s]=Math.max(0,pos[s]+(good?1:-1));place();
+  if(role==='host')send(-1,{t:'pos',p:pos});
+  if(pos[s]>=N){if(role==='host')send(-1,{t:'win',w:s});finish(s)}
+}
+function place(){for(const p of players){const e=$('r'+p);if(e)e.style.insetInlineStart=`calc(${pos[p]/N} * (100% - 74px))`}}
+function finish(w){
+  state='end';clearT();const mineWin=role!=='duo'&&w===me;
+  $('wa').innerHTML=FACE[w];$('wt').textContent=mineWin?'أنت الفائز!':'فاز '+NAMES[w]+'!';
+  $('ws').textContent=mineWin?'ركضت بسرعة رائعة':role==='duo'?'سباق جميل من الاثنين':role==='client'?'سباق جميل! انتظر السباق التالي':'سباق جميل! جرّب مرة أخرى';
+  $('bAgain').hidden=role==='client';$('end').hidden=false;
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25),i*130));
+}
+$('zoo').innerHTML=FACE.join('');
+}
+</script>
+</body>
+</html>
